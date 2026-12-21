@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block content %}
+<main>
+  <section class="hero">
+    <div class="container hero-inner">
+      <div class="hero-copy">
+        <p class="hero-label"><span></span> THE NEW EVERYDAY COLLECTION</p>
+        <h1>당신의 일상을<br><em>스타일리시하게</em></h1>
+        <p class="hero-description">지금의 당신을 위한 새로운 스타일을 만나보세요.</p>
+        <a href="#products" class="btn hero-button">지금 쇼핑하기 <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="hero-caption"><span>01 / 04</span><br>YOUR STYLE.<br>YOUR STORY.</div>
+      <div class="hero-number" aria-hidden="true">V.</div>
+    </div>
+  </section>
+
+  <div class="container shop-content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for kind, message in messages %}
+        <div class="alert alert-{{ kind }}" role="status">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    <section id="products" class="product-section">
+      <div class="section-top d-flex flex-wrap justify-content-between align-items-end gap-3">
+        <div>
+          <p class="section-kicker">CURATED FOR YOU <span> / 01</span></p>
+          <h2>THE EDIT<span>.</span></h2>
+          <p class="section-description">지금 눈여겨볼, 우리의 셀렉션</p>
+        </div>
+        <span class="product-count">{{ products|length }} ITEMS</span>
+      </div>
+      <div class="filter-row">
+        <nav class="category-nav" aria-label="상품 카테고리">
+          <a class="{{ 'active' if not category else '' }}" href="{{ url_for('shop.index', q=query, _anchor='products') }}">전체</a>
+          {% for item in categories %}
+            <a class="{{ 'active' if category == item else '' }}" href="{{ url_for('shop.index', category=item, q=query, _anchor='products') }}">{{ item }}</a>
+          {% endfor %}
+        </nav>
+        <form action="{{ url_for('shop.index') }}#products" method="get" class="search-form" role="search">
+          <input type="hidden" name="category" value="{{ category }}">
+          <label for="search" class="visually-hidden">상품 검색</label>
+          <input id="search" name="q" value="{{ query }}" placeholder="상품 검색">
+          <button type="submit" aria-label="검색">↗</button>
+        </form>
+      </div>
+
+      <div class="row g-3 g-lg-4 product-grid">
+        {% for product in products %}
+          <div class="col-12 col-sm-6 col-lg-3">
+            <article class="product-card">
+              <div class="product-image">
+                <img src="{{ product.image }}" alt="{{ product.name }} 더미 이미지" loading="lazy">
+                <span class="product-tag">{{ product.tag }}</span>
+                <form method="post" action="{{ url_for('shop.add_to_cart') }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <input type="hidden" name="product_id" value="{{ product.id }}">
+                  <button class="add-button" type="submit" aria-label="{{ product.name }} 장바구니에 담기">+</button>
+                </form>
+              </div>
+              <div class="product-details">
+                <p class="product-category">{{ product.category }}</p>
+                <h3>{{ product.name }}</h3>
+                <strong>{{ "{:,}".format(product.price) }}원</strong>
+              </div>
+            </article>
+          </div>
+        {% else %}
+          <p class="empty-products">검색 결과가 없습니다. 다른 검색어를 입력해 주세요.</p>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="cart-section" id="cart">
+      <div class="cart-title">
+        <div>
+          <p class="section-kicker">YOUR SELECTION <span> / 02</span></p>
+          <h2>SHOPPING BAG<span>.</span></h2>
+        </div>
+        <span class="cart-count">{{ cart_count }} ITEMS</span>
+      </div>
+      {% if cart_items %}
+        <div class="row g-4">
+          <div class="col-lg-7">
+            {% for item in cart_items %}
+              <div class="cart-item">
+                <div>
+                  <h3>{{ item.product.name }}</h3>
+                  <p>{{ "{:,}".format(item.product.price * item.quantity) }}원</p>
+                </div>
+                <form method="post" action="{{ url_for('shop.update_cart') }}" class="quantity-form">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <input type="hidden" name="product_id" value="{{ item.product.id }}">
+                  <label for="qty-{{ item.product.id }}" class="visually-hidden">{{ item.product.name }} 수량</label>
+                  <input id="qty-{{ item.product.id }}" class="form-control form-control-sm" name="quantity" type="number" min="0" max="99" value="{{ item.quantity }}" required>
+                  <button type="submit">변경</button>
+                </form>
+              </div>
+            {% endfor %}
+            <p class="small text-secondary mt-2">수량을 0으로 변경하면 상품이 삭제됩니다.</p>
+          </div>
+          <div class="col-lg-5">
+            <form method="post" action="{{ url_for('shop.checkout') }}" class="checkout-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <div class="checkout-total"><span>합계</span><strong>{{ "{:,}".format(total) }}원</strong></div>
+              <label for="name" class="form-label">받는 분</label>
+              <input id="name" class="form-control mb-3" name="name" maxlength="60" required>
+              <label for="address" class="form-label">배송 주소</label>
+              <textarea id="address" class="form-control mb-3" name="address" maxlength="200" rows="2" required></textarea>
+              <button type="submit" class="btn checkout-button w-100">데모 주문하기 ↗</button>
+              <p class="demo-note">데모 주문이며 실제 결제·배송 및 주문 저장은 이루어지지 않습니다.</p>
+            </form>
+          </div>
+        </div>
+      {% else %}
+        <p class="empty-cart">장바구니가 비어 있어요. 마음에 드는 스타일을 담아보세요.</p>
+      {% endif %}
+    </section>
+  </div>
+</main>
+{% endblock %}
